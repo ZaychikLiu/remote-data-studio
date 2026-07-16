@@ -712,10 +712,6 @@ def inspect_text_annotation(path: Path, result: dict[str, Any]) -> bool:
 
 
 def enrich_kitti_boxes(path: Path, boxes: list[dict[str, Any]]) -> None:
-    try:
-        import numpy as np
-    except ImportError:
-        return
     candidates = [path.with_suffix(".txt")]
     normalized = str(path).replace("\\", "/")
     if "/label_2/" in normalized:
@@ -737,27 +733,36 @@ def enrich_kitti_boxes(path: Path, boxes: list[dict[str, Any]]) -> None:
     rectification_values = calibration.get("R0_rect") or calibration.get("R_rect")
     if not transform_values or len(transform_values) != 12:
         return
-    transform = np.eye(4, dtype=float)
-    transform[:3, :4] = np.asarray(transform_values, dtype=float).reshape(3, 4)
-    rectification = np.eye(4, dtype=float)
-    if rectification_values and len(rectification_values) == 9:
-        rectification[:3, :3] = np.asarray(rectification_values, dtype=float).reshape(3, 3)
-    rect_to_velodyne = np.linalg.inv(transform) @ np.linalg.inv(rectification)
+    transform_rotation = [transform_values[index:index + 3] for index in (0, 4, 8)]
+    transform_translation = [transform_values[3], transform_values[7], transform_values[11]]
+    rectification = [
+        rectification_values[index:index + 3] for index in range(0, 9, 3)
+    ] if rectification_values and len(rectification_values) == 9 else [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+
+    def inverse_rotation(vector: list[float], rotation_matrix: list[list[float]]) -> list[float]:
+        return [sum(rotation_matrix[row][column] * vector[row] for row in range(3)) for column in range(3)]
+
     for box in boxes:
         height, width, length = float(box["height"]), float(box["width"]), float(box["length"])
         rotation = float(box["rotation_y"])
         cos_value, sin_value = math.cos(rotation), math.sin(rotation)
-        rotation_y = np.asarray([[cos_value, 0, sin_value], [0, 1, 0], [-sin_value, 0, cos_value]], dtype=float)
-        corners = np.asarray([
+        rotation_y = [[cos_value, 0.0, sin_value], [0.0, 1.0, 0.0], [-sin_value, 0.0, cos_value]]
+        local_corners = [
             [length / 2, 0, width / 2], [length / 2, 0, -width / 2],
             [-length / 2, 0, -width / 2], [-length / 2, 0, width / 2],
             [length / 2, -height, width / 2], [length / 2, -height, -width / 2],
             [-length / 2, -height, -width / 2], [-length / 2, -height, width / 2],
-        ], dtype=float)
-        corners = (rotation_y @ corners.T).T + np.asarray([box["x"], box["y"], box["z"]], dtype=float)
-        homogeneous = np.concatenate([corners, np.ones((8, 1), dtype=float)], axis=1)
-        velodyne = (rect_to_velodyne @ homogeneous.T).T[:, :3]
-        box["corners"] = json_value(velodyne.tolist())
+        ]
+        velodyne = []
+        for corner in local_corners:
+            camera_rect = [
+                sum(rotation_y[row][column] * corner[column] for column in range(3)) + float(box[axis])
+                for row, axis in enumerate(("x", "y", "z"))
+            ]
+            camera = inverse_rotation(camera_rect, rectification)
+            camera_without_translation = [camera[index] - transform_translation[index] for index in range(3)]
+            velodyne.append(inverse_rotation(camera_without_translation, transform_rotation))
+        box["corners"] = json_value(velodyne)
         box["coordinate_system"] = "velodyne"
 
 

@@ -174,13 +174,15 @@ class DataProbeTest(unittest.TestCase):
             label_path = label_directory / "000001.txt"
             label_path.write_text("Car 0 0 0 10 20 30 40 1.5 1.6 4.0 1 2 3 0\n", encoding="utf-8")
             (calibration_directory / "000001.txt").write_text(
-                "R0_rect: 1 0 0 0 1 0 0 0 1\nTr_velo_to_cam: 1 0 0 0 0 1 0 0 0 0 1 0\n",
+                "R0_rect: 1 0 0 0 1 0 0 0 1\nTr_velo_to_cam: 1 0 0 1 0 1 0 2 0 0 1 3\n",
                 encoding="utf-8",
             )
             result = data_probe.inspect(label_path)
         box = result["annotation"]["boxes_3d"][0]
         self.assertEqual(box["coordinate_system"], "velodyne")
         self.assertEqual(len(box["corners"]), 8)
+        for actual, expected in zip(box["corners"][0], [2.0, 0.0, 0.8]):
+            self.assertAlmostEqual(actual, expected)
         self.assertIn("transformed", result["summary"]["calibration"])
 
     def test_bvh_reports_joint_and_timing_metadata(self) -> None:
