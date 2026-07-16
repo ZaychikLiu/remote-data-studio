@@ -1,0 +1,47 @@
+{
+  "appName": "Remote Data Studio",
+  "defaultProfile": "local-demo",
+  "profiles": [
+    {
+      "id": "local-demo",
+      "label": "Bundled demo",
+      "type": "local",
+      "root": "./examples/sample-data",
+      "indexGroups": [
+        { "id": "top-level", "label": "Sample files", "path": "." }
+      ]
+    },
+    {
+      "id": "local-downloads",
+      "label": "This Mac · Downloads",
+      "type": "local",
+      "root": "~/Downloads",
+      "indexGroups": [
+        { "id": "top-level", "label": "Top level", "path": "." }
+      ]
+    },
+    {
+      "id": "gpu-server",
+      "label": "GPU server",
+      "type": "ssh",
+      "host": "gpu-server",
+      "root": "/data",
+      "sshArgs": ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"],
+      "indexGroups": [
+        { "id": "datasets", "label": "Datasets", "path": "datasets" },
+        { "id": "outputs", "label": "Outputs", "path": "outputs" }
+      ]
+    },
+    {
+      "id": "cluster-agent",
+      "label": "Cluster agent",
+      "type": "rca",
+      "node": "cluster-node",
+      "root": "/mnt/data",
+      "rcaCommand": "rca",
+      "indexGroups": [
+        { "id": "datasets", "label": "Datasets", "path": "datasets" }
+      ]
+    }
+  ]
+}

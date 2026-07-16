@@ -1,0 +1,5 @@
+{"frame":0,"action":{"forward":0,"left":0,"jump":0},"reward":0.0}
+{"frame":1,"action":{"forward":1,"left":0,"jump":0},"reward":0.1}
+{"frame":2,"action":{"forward":1,"left":1,"jump":0},"reward":0.2}
+{"frame":3,"action":{"forward":1,"left":0,"jump":1},"reward":0.6}
+{"frame":4,"action":{"forward":0,"left":0,"jump":0},"reward":1.0}

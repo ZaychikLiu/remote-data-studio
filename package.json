@@ -1,0 +1,44 @@
+{
+  "name": "remote-data-studio",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Local-first browser and visualization workspace for Mac folders and remote SSH servers.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZaychikLiu/remote-data-studio.git"
+  },
+  "homepage": "https://github.com/ZaychikLiu/remote-data-studio#readme",
+  "bugs": "https://github.com/ZaychikLiu/remote-data-studio/issues",
+  "keywords": ["data-visualization", "ssh", "dataset-browser", "parquet", "threejs", "macos"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node server/index.mjs --dev",
+    "build": "tsc -b && vite build",
+    "start": "node server/index.mjs",
+    "refresh:index": "node scripts/refresh-index.mjs",
+    "test": "vitest run",
+    "check": "tsc -b"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/three": "^0.184.1",
+    "@vitejs/plugin-react": "^4.6.0",
+    "jsdom": "^29.0.1",
+    "typescript": "~5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^4.1.2"
+  }
+}

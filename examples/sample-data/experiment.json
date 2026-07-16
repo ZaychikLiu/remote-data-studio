@@ -1,0 +1,7 @@
+{
+  "name": "sample-training-run",
+  "model": "demo-vision-model",
+  "status": "complete",
+  "epochs": 8,
+  "artifacts": ["metrics.csv", "events.jsonl"]
+}
