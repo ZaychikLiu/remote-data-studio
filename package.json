@@ -152,7 +152,7 @@
     "test:probe": "python3 -m unittest scripts/test_data_probe.py",
     "verify": "npm test && npm run test:probe && npm run check && npm run vscode:check && npm run probe:smoke && npm run build",
     "vscode:check": "node --check vscode/extension.cjs",
-    "vscode:package": "npm run build && vsce package --out artifacts/remote-data-studio.vsix"
+    "vscode:package": "npm run build && node -e \"require('node:fs').mkdirSync('artifacts', { recursive: true })\" && vsce package --out artifacts/remote-data-studio.vsix"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
