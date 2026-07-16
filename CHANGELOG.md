@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0
+
+- Added environment diagnostics for local and Remote SSH hosts, including the
+  effective Python, adapter inventory, FFmpeg, Blender, OS, and architecture.
+- Added consent-based one-click setup for the active file, the recommended
+  adapters, or every Python adapter in an isolated workspace environment.
+- Added optional Homebrew, apt, dnf, and pacman flows for the base Python
+  runtime, FFmpeg, and Blender, with a separate warning before host-level changes.
+- Added configurable managed-environment and ffprobe paths, automatic preview
+  refresh after adapter setup, and complete environment/offline documentation.
+
 ## 0.5.0
 
 - Added image/video overlays for COCO, YOLO, Pascal VOC, LabelMe, CVAT,

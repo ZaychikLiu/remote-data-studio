@@ -12,6 +12,10 @@ Status meanings:
 - **Opaque**: intentionally not decoded because the format is executable,
   proprietary, or unsafe to deserialize.
 
+Use **Data Studio: Set Up Environment** to install a selected-file,
+recommended, or complete adapter profile. See [ENVIRONMENT.md](ENVIRONMENT.md)
+for exact Python, Remote SSH, FFmpeg, Blender, proxy, and offline requirements.
+
 ## Images, annotations, and spatial data
 
 | Family | Extensions / schemas | Status | Preview |

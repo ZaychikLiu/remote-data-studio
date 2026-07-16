@@ -43,5 +43,20 @@ Trust and normal operating-system permissions for untrusted repositories.
 The optional **Probe File in Terminal** command shell-quotes the executable,
 script, and selected path before writing the command to the integrated terminal.
 
+## Dependency setup
+
+Opening a file never downloads or installs software by itself. The automatic
+setup prompt requires an explicit action and is disabled until the workspace is
+trusted. Python adapters are installed into the selected workspace's isolated
+`.data-studio/venv` and are never added to the system Python environment.
+
+The base Python runtime, FFmpeg, and Blender are native applications. Their
+installer requires a second modal confirmation that names the exact
+package-manager command and host. A sudo command is sent to a visible integrated
+terminal so VS Code does not capture an administrator password. Users can
+disable setup offers with
+`remoteDataStudio.autoOfferSetup` and configure preinstalled executables with
+`remoteDataStudio.ffprobePath` or `remoteDataStudio.blenderPath`.
+
 Please report vulnerabilities privately through GitHub's security advisory
 feature instead of opening a public issue.

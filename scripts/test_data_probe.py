@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 from scripts import data_probe
 
@@ -24,6 +25,10 @@ class DataProbeTest(unittest.TestCase):
             "instances*.json", "**/labels/**/*.txt",
         }
         self.assertFalse(required - selectors, f"Missing custom-editor selectors: {sorted(required - selectors)}")
+        commands = {item["command"] for item in package["contributes"]["commands"]}
+        self.assertIn("remoteDataStudio.checkEnvironment", commands)
+        self.assertIn("remoteDataStudio.setupEnvironment", commands)
+        self.assertIn("onCommand:remoteDataStudio.setupEnvironment", package["activationEvents"])
 
     def test_json_samples_nested_values_instead_of_returning_whole_file(self) -> None:
         payload = [
@@ -278,6 +283,18 @@ class DataProbeTest(unittest.TestCase):
         self.assertEqual(result["kind"], "texture")
         self.assertEqual(result["summary"]["width"], 1024)
         self.assertEqual(result["summary"]["levels"], 8)
+
+    def test_media_probe_uses_the_configured_ffprobe_path(self) -> None:
+        process = mock.Mock(returncode=0, stdout='{"format": {"duration": "1.5"}, "streams": []}', stderr="")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "clip.mp4"
+            path.write_bytes(b"not-decoded")
+            with mock.patch("scripts.data_probe.shutil.which", return_value="/tools/ffprobe") as which:
+                with mock.patch("scripts.data_probe.subprocess.run", return_value=process) as run:
+                    result = data_probe.inspect(path, ffprobe_path="/tools/ffprobe")
+        which.assert_called_once_with("/tools/ffprobe")
+        self.assertEqual(run.call_args.args[0][0], "/tools/ffprobe")
+        self.assertEqual(result["kind"], "media")
 
 
 if __name__ == "__main__":

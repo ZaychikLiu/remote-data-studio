@@ -50,8 +50,13 @@ nuScenes, Waymo, AMASS/CMU Mocap, Objaverse, and 3D WM package mappings.
 
 ## Install
 
-Requirements: VS Code 1.96+, Python 3, and macOS or Linux. Node.js 22+ is only
-needed to build the extension from source.
+Requirements: VS Code 1.96+, Python 3.10+, and macOS or Linux. Download the
+latest VSIX from [GitHub Releases](https://github.com/ZaychikLiu/remote-data-studio/releases/latest),
+then run **Extensions: Install from VSIX...** in the local or Remote SSH window
+where the data lives.
+
+Node.js is not required at runtime. Node.js 22+ is only needed when building
+the extension from source:
 
 ```bash
 git clone https://github.com/ZaychikLiu/remote-data-studio.git
@@ -65,6 +70,24 @@ After installing, open any folder and click a supported file. For Remote SSH,
 connect to the host first and use the Extensions view to install the VSIX in
 that SSH target.
 
+## Automatic environment setup
+
+Run **Data Studio: Set Up Environment**. The extension can install adapters for
+the selected file, the recommended format set, or every Python-backed format.
+It creates an isolated environment at `.data-studio/venv` in the workspace and
+remembers it without changing global Python or global VS Code settings.
+If Python 3.10+ itself is missing, the same command can use the detected host
+package manager after a separate confirmation.
+Set `remoteDataStudio.useManagedEnvironment` to `false` when an explicitly
+configured conda/venv from `remoteDataStudio.pythonPath` should be used instead.
+
+When a clicked file needs a missing adapter, Data Studio offers the same setup
+action automatically. It never downloads packages until you click the action,
+and setup is disabled in an untrusted workspace.
+
+Run **Data Studio: Check Environment** to see the effective local/remote host,
+Python version and path, missing adapters, and FFmpeg/Blender status.
+
 ## Python adapters
 
 CSV, JSON/JSONL, XML annotations, archives, SQLite, TFRecord, Safetensors,
@@ -73,13 +96,13 @@ library. Common research adapters become available when their packages are
 installed in the environment where VS Code is running the extension:
 
 ```bash
-python3 -m pip install numpy pyarrow h5py openpyxl pillow imageio scipy PyYAML ijson
+python3 -m pip install -r requirements/recommended.txt
 ```
 
 Specialized stores and sensors can additionally use:
 
 ```bash
-python3 -m pip install laspy lmdb mcap zstandard py7zr rarfile ezc3d
+python3 -m pip install -r requirements/specialized.txt
 ```
 
 Native `.blend`, unpacked USD, and Alembic previews require Blender. The
@@ -90,10 +113,15 @@ Set `remoteDataStudio.pythonPath` if that environment uses another Python
 executable. Missing optional packages produce a visible warning while keeping
 basic file metadata available.
 
+See [ENVIRONMENT.md](ENVIRONMENT.md) for the complete macOS/Linux, Remote SSH,
+proxy, offline, disk-space, native-tool, and troubleshooting requirements.
+
 ## Commands
 
 - `Data Studio: Visualize File`
 - `Data Studio: Probe File in Terminal`
+- `Data Studio: Check Environment`
+- `Data Studio: Set Up Environment`
 
 The second command prints the same bounded, read-only probe result in VS Code's
 integrated terminal. It is useful when developing a new format adapter.
@@ -107,14 +135,20 @@ npm run vscode:package
 
 Open `remote-data-studio.code-workspace` and press `F5` to launch an Extension
 Development Host. The CI workflow verifies macOS and Linux and publishes a VSIX
-as a workflow artifact.
+as a workflow artifact. Probe tests run against Python 3.10 and 3.13.
 
 See [SECURITY.md](SECURITY.md) for the read-only and untrusted-file model. This
 project is licensed under the [MIT License](LICENSE).
 
 ## 中文说明
 
-这个插件现在没有集成式 UI。直接用 VS Code 自带的文件树浏览本机或 Remote
+这个插件没有独立的集成式 UI。直接用 VS Code 自带的文件树浏览本机或 Remote
 SSH 服务器，点击 CSV、Parquet、NumPy、HDF5、SQLite、TFRecord、媒体或 3D
 文件就会在主编辑区可视化。插件只负责只读抽样和渲染；终端、Codex、Claude、
 Jupyter、搜索与 Git 都继续由 VS Code 负责。
+
+首次遇到缺少适配器的文件时，点击提示里的 **Set up** 即可。Python 依赖会自动
+安装到当前工作区的 `.data-studio/venv`，不会污染系统 Python；也可以在命令面板
+运行 **Data Studio: Set Up Environment** 一次装推荐项或全部适配器。Remote SSH
+窗口里的插件和依赖都运行在服务器端，本机已经安装的 Python 包不会自动带到服务器。
+Python 本体、FFmpeg 和 Blender 的系统级安装都会在执行前单独确认。

@@ -1466,8 +1466,8 @@ def inspect_excel(path: Path, result: dict[str, Any]) -> None:
         workbook.close()
 
 
-def inspect_media(path: Path, result: dict[str, Any]) -> bool:
-    ffprobe = shutil.which("ffprobe")
+def inspect_media(path: Path, result: dict[str, Any], ffprobe_path: str | None = None) -> bool:
+    ffprobe = shutil.which(ffprobe_path or "ffprobe")
     if not ffprobe:
         result["warnings"].append("ffprobe is not installed; media metadata is unavailable.")
         return False
@@ -1670,7 +1670,7 @@ def inspect_text(path: Path, result: dict[str, Any]) -> None:
     result["suggested_visualizations"] = ["text editor"]
 
 
-def inspect(path: Path) -> dict[str, Any]:
+def inspect(path: Path, ffprobe_path: str | None = None) -> dict[str, Any]:
     result = base_result(path)
     if path.is_dir():
         if path.suffix.lower() == ".zarr" or (path / ".zgroup").exists() or (path / "zarr.json").exists():
@@ -1743,7 +1743,7 @@ def inspect(path: Path) -> dict[str, Any]:
             try:
                 inspect_image(path, result)
             except ImportError:
-                inspect_media(path, result)
+                inspect_media(path, result, ffprobe_path)
         elif extension in {".exr", ".hdr"}:
             inspect_scientific_image(path, result)
         elif extension == ".flo":
@@ -1753,7 +1753,7 @@ def inspect(path: Path) -> dict[str, Any]:
         elif extension == ".ktx2":
             inspect_ktx2(path, result)
         elif extension in {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".mpg", ".mpeg", ".mts", ".m2ts", ".mp3", ".wav", ".flac", ".m4a", ".ogg", ".aac"}:
-            inspect_media(path, result)
+            inspect_media(path, result, ffprobe_path)
         elif extension == ".bin":
             inspect_kitti_bin(path, result)
         elif extension == ".label":
@@ -1795,10 +1795,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="File or directory to inspect")
     parser.add_argument("--compact", action="store_true", help="Emit one-line JSON")
+    parser.add_argument("--ffprobe", help="Optional ffprobe executable name or absolute path")
     args = parser.parse_args()
     if not args.path.exists():
         parser.error(f"path does not exist: {args.path}")
-    print(json.dumps(inspect(args.path), ensure_ascii=False, indent=None if args.compact else 2, default=json_value))
+    print(json.dumps(inspect(args.path, ffprobe_path=args.ffprobe), ensure_ascii=False, indent=None if args.compact else 2, default=json_value))
     return 0
 
 

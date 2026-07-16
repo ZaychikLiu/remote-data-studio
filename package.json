@@ -2,7 +2,7 @@
   "name": "remote-data-studio",
   "displayName": "Data Studio Visualizer",
   "publisher": "zaychikliu",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "description": "Open common local and Remote SSH data files as native VS Code visualizations.",
   "main": "./vscode/extension.cjs",
@@ -12,12 +12,20 @@
   "activationEvents": [
     "onCustomEditor:remoteDataStudio.visualizer",
     "onCommand:remoteDataStudio.openVisualizer",
-    "onCommand:remoteDataStudio.probeActiveFile"
+    "onCommand:remoteDataStudio.probeActiveFile",
+    "onCommand:remoteDataStudio.checkEnvironment",
+    "onCommand:remoteDataStudio.setupEnvironment"
   ],
   "categories": [
     "Visualization",
     "Other"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Read-only previews remain available. Dependency downloads and environment setup require Workspace Trust."
+    }
+  },
   "contributes": {
     "customEditors": [
       {
@@ -389,6 +397,16 @@
         "command": "remoteDataStudio.probeActiveFile",
         "title": "Data Studio: Probe File in Terminal",
         "icon": "$(inspect)"
+      },
+      {
+        "command": "remoteDataStudio.checkEnvironment",
+        "title": "Data Studio: Check Environment",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "remoteDataStudio.setupEnvironment",
+        "title": "Data Studio: Set Up Environment",
+        "icon": "$(tools)"
       }
     ],
     "menus": {
@@ -418,7 +436,22 @@
         "remoteDataStudio.pythonPath": {
           "type": "string",
           "default": "python3",
-          "description": "Python executable used to inspect the selected file in the current local or Remote SSH workspace."
+          "description": "Python executable used to inspect files or create the managed environment. Disable useManagedEnvironment to force this path after managed setup."
+        },
+        "remoteDataStudio.managedEnvironmentPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional absolute or workspace-relative directory for the managed Python environment. The default is .data-studio/venv in the current workspace."
+        },
+        "remoteDataStudio.useManagedEnvironment": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use the isolated environment created by Data Studio after setup. Disable this to force the explicitly configured pythonPath instead."
+        },
+        "remoteDataStudio.autoOfferSetup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Offer one-click environment setup when the selected file needs a missing optional adapter. Installation never starts without confirmation."
         },
         "remoteDataStudio.probeTimeoutSeconds": {
           "type": "number",
@@ -431,6 +464,11 @@
           "type": "string",
           "default": "blender",
           "description": "Blender executable used for safe background previews of BLEND, Alembic, and unpacked USD scenes."
+        },
+        "remoteDataStudio.ffprobePath": {
+          "type": "string",
+          "default": "ffprobe",
+          "description": "ffprobe executable name or absolute path used for optional video and audio stream metadata."
         },
         "remoteDataStudio.enableBlenderConversion": {
           "type": "boolean",
@@ -479,7 +517,9 @@
     "check": "tsc -b",
     "probe:smoke": "python3 scripts/data_probe.py examples/sample-data/metrics.csv --compact",
     "test:probe": "python3 -m unittest scripts/test_data_probe.py",
-    "verify": "npm test && npm run test:probe && npm run check && npm run vscode:check && npm run probe:smoke && npm run build",
+    "test:environment": "node --test scripts/test_environment.cjs",
+    "test:extension": "node --test scripts/test_extension_activation.cjs",
+    "verify": "npm test && npm run test:probe && npm run test:environment && npm run test:extension && npm run check && npm run vscode:check && npm run probe:smoke && npm run build",
     "vscode:check": "node --check vscode/extension.cjs",
     "vscode:package": "npm run build && node -e \"require('node:fs').mkdirSync('artifacts', { recursive: true })\" && vsce package --out artifacts/remote-data-studio.vsix"
   },

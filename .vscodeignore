@@ -16,6 +16,8 @@ vite.config.*
 package-lock.json
 remote-data-studio.code-workspace
 scripts/test_data_probe.py
+scripts/test_environment.cjs
+scripts/test_extension_activation.cjs
 viewer.html
 data-studio.config.json
 *.vsix

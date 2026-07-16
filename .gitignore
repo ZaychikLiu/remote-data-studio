@@ -2,6 +2,7 @@ node_modules/
 __pycache__/
 dist/
 .cache/
+.data-studio/
 artifacts/
 data/
 data-studio.config.json

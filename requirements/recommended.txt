@@ -1,0 +1,11 @@
+# Common table, array, image, annotation, and scientific-data adapters.
+numpy
+pyarrow
+h5py
+openpyxl
+Pillow
+imageio
+scipy
+PyYAML
+ijson
+tomli; python_version < "3.11"

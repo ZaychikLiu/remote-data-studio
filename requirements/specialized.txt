@@ -1,0 +1,8 @@
+# Specialized point-cloud, sensor-log, archive, and motion adapters.
+laspy[lazrs]
+lmdb
+mcap
+zstandard
+py7zr
+rarfile
+ezc3d
