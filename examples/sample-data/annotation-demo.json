@@ -1,0 +1,18 @@
+{
+  "images": [
+    {
+      "id": 1,
+      "file_name": "../../docs/screenshot.jpg",
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "categories": [
+    { "id": 1, "name": "chart" },
+    { "id": 2, "name": "table" }
+  ],
+  "annotations": [
+    { "id": 1, "image_id": 1, "category_id": 1, "bbox": [20, 170, 1240, 160], "score": 0.98 },
+    { "id": 2, "image_id": 1, "category_id": 2, "bbox": [18, 336, 1244, 346], "score": 0.97 }
+  ]
+}

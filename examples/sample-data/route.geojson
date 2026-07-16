@@ -1,0 +1,13 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "name": "sample route" },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [[116.35, 39.88], [116.37, 39.90], [116.40, 39.915], [116.44, 39.89]]
+      }
+    }
+  ]
+}

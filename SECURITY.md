@@ -6,17 +6,32 @@ credentials.
 
 ## File inspection
 
-- The extension probes only the file selected in VS Code and, for video, an
-  optional same-stem JSONL companion.
+- The extension probes only the file selected in VS Code and a bounded list of
+  conventional annotation companions beside it (`images/labels`,
+  `JPEGImages/Annotations`, KITTI, or MOT layouts).
 - The Python probe receives paths as process arguments rather than through a
   shell. Results are capped at 12 MiB and probes have a configurable timeout.
 - Table rows, archive members, tensors, records, and array slices are bounded.
 - Pickle and model-checkpoint files are never deserialized because loading them
   may execute untrusted code.
 - SQLite databases are opened with `mode=ro`.
+- LMDB is opened read-only with locking and readahead disabled.
 - Media and 3D assets are exposed only to that editor's isolated webview. The
-  webview's local resource roots are limited to the selected file directory and
-  packaged renderer assets.
+  webview's local resource roots are limited to the current workspace, the
+  selected file directory, packaged renderer assets, and extension preview
+  storage.
+
+## Blender scene conversion
+
+BLEND, unpacked USD, and Alembic previews are optional. Blender is launched as
+a child process without a shell, with factory startup and automatic Python
+execution disabled. The only Python file passed to Blender is the exporter
+packaged with this extension. It writes a GLB and JSON manifest to VS Code's
+extension storage; the selected scene is never overwritten.
+
+Conversion has configurable source-size and timeout limits. Disable
+`remoteDataStudio.enableBlenderConversion` when inspecting scenes from an
+untrusted source or when Blender is not part of the workspace runtime.
 
 ## Local and Remote SSH execution
 

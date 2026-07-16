@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ViewerContent, type ViewerPayload } from "./ViewerApp";
+import { annotationForPayload, ViewerContent, type ViewerPayload } from "./ViewerApp";
 
 describe("ViewerContent", () => {
   it("renders a table sample with file metadata", () => {
@@ -40,5 +40,28 @@ describe("ViewerContent", () => {
     render(<ViewerContent payload={payload} />);
     expect(screen.getByRole("img", { name: /Array heatmap, 2 rows by 3 columns/ })).toBeInTheDocument();
     expect(screen.getByText("2 × 3 sampled slice")).toBeInTheDocument();
+  });
+
+  it("keeps KITTI labels in the point-cloud renderer", () => {
+    const annotation = {
+      format: "KITTI labels",
+      coordinate_mode: "absolute_xywh" as const,
+      boxes: [],
+      boxes_3d: [{ label: "car", corners: Array.from({ length: 8 }, () => [0, 0, 0]) }],
+    };
+    const payload: ViewerPayload = {
+      uri: "file:///tmp/000001.bin",
+      name: "000001.bin",
+      kind: "pointcloud",
+      probe: { point_preview: [[0, 0, 0, 0.5]] },
+      companion: {
+        uri: "file:///tmp/000001.txt",
+        name: "000001.txt",
+        probe: { kind: "annotation", annotation },
+      },
+    };
+
+    expect(annotationForPayload(payload)).toBeUndefined();
+    expect(payload.companion?.probe.annotation?.boxes_3d).toHaveLength(1);
   });
 });

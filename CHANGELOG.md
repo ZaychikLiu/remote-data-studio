@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+- Added image/video overlays for COCO, YOLO, Pascal VOC, LabelMe, CVAT,
+  MOTChallenge, and KITTI annotations, including polygons and keypoints.
+- Added KITTI/SemanticKITTI point clouds and labels, calibrated 3D boxes,
+  LAS/LAZ/XYZ/SPLAT previews, and GeoJSON/GPX/KML/OSM spatial views.
+- Added safe Blender, OpenUSD, and Alembic conversion plus direct FBX, DAE,
+  3DS, USDZ, and animated BVH rendering.
+- Added bounded adapters for MAT, Zarr, WebDataset, LMDB, ROS/MCAP/PCAP,
+  C3D/AMC/ASF, EXR/HDR/PFM/FLO, KTX2, 7Z, RAR, and compressed TFRecord.
+- Added a format index mapping recent OpenEnvision dataset families to their
+  corresponding preview paths and optional dependencies.
+
 ## 0.4.0
 
 - Replaced the integrated workspace with native, read-only VS Code custom

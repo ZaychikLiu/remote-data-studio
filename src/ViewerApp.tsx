@@ -11,6 +11,8 @@ import {
   Volume2,
 } from "lucide-react";
 import ActionTimeline from "./components/ActionTimeline";
+import AnnotationPreview, { type AnnotationData } from "./components/AnnotationPreview";
+import SpatialPreview, { type SpatialData } from "./components/SpatialPreview";
 import TablePreview from "./components/TablePreview";
 import { compactValue, formatBytes } from "./lib/format";
 
@@ -31,16 +33,23 @@ export interface ProbeResult {
   json?: unknown;
   text?: string;
   array_preview?: number[][];
+  image_preview?: string;
+  point_preview?: number[][];
+  annotation?: AnnotationData;
+  spatial?: SpatialData;
 }
 
 export interface ViewerPayload {
   uri: string;
   path?: string;
   name: string;
+  previewName?: string;
   scheme?: string;
   kind?: string;
   bytes?: number;
   mediaUrl?: string;
+  annotationMediaUrl?: string;
+  annotationMediaName?: string;
   probe?: ProbeResult;
   companion?: {
     uri: string;
@@ -114,16 +123,108 @@ const browser3dDemo: ViewerPayload = {
   },
 };
 
+const browserAnnotationDemo: ViewerPayload = {
+  uri: "file:///demo/instances.json",
+  path: "/demo/instances.json",
+  name: "instances.json",
+  scheme: "file",
+  kind: "annotation",
+  bytes: 8412,
+  annotationMediaUrl: "/docs/screenshot.jpg",
+  annotationMediaName: "screenshot.jpg",
+  probe: {
+    kind: "annotation",
+    summary: { format: "COCO", boxes: 3, polygons: 1, image: "screenshot.jpg" },
+    warnings: [],
+    annotation: {
+      format: "COCO",
+      coordinate_mode: "absolute_xywh",
+      image: { file_name: "screenshot.jpg", width: 1280, height: 720 },
+      boxes: [
+        { label: "chart", x: 20, y: 170, width: 1240, height: 160, score: 0.98 },
+        { label: "table", x: 18, y: 336, width: 1244, height: 346, score: 0.97 },
+        { label: "toolbar", x: 1100, y: 18, width: 140, height: 42, score: 0.91 },
+      ],
+      polygons: [{ label: "region", points: [[30, 348], [560, 348], [560, 670], [30, 670]] }],
+    },
+    columns: ["label", "x", "y", "width", "height"],
+    records: [
+      { label: "chart", x: 20, y: 170, width: 1240, height: 160 },
+      { label: "table", x: 18, y: 336, width: 1244, height: 346 },
+    ],
+  },
+};
+
+const browserPointCloudDemo: ViewerPayload = {
+  uri: "file:///demo/000001.bin",
+  path: "/demo/000001.bin",
+  name: "000001.bin",
+  scheme: "file",
+  kind: "pointcloud",
+  bytes: 128000,
+  probe: {
+    kind: "pointcloud",
+    summary: { format: "KITTI float32 XYZI", points: 8000, sampled_points: 1800 },
+    warnings: [],
+    point_preview: Array.from({ length: 1800 }, (_, index) => {
+      const angle = index * 0.071;
+      const radius = 3 + (index % 90) * 0.055;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius, Math.sin(index * 0.13) * 0.65, (index % 100) / 100];
+    }),
+  },
+  companion: {
+    uri: "file:///demo/000001.txt",
+    name: "000001.txt",
+    probe: {
+      kind: "annotation",
+      summary: { format: "KITTI labels", boxes_3d: 1, calibration: "Velodyne" },
+      warnings: [],
+      annotation: {
+        format: "KITTI labels",
+        coordinate_mode: "absolute_xywh",
+        boxes: [],
+        boxes_3d: [{
+          label: "vehicle",
+          corners: [[-1.8, -0.9, -0.8], [1.8, -0.9, -0.8], [1.8, 0.9, -0.8], [-1.8, 0.9, -0.8], [-1.8, -0.9, 0.8], [1.8, -0.9, 0.8], [1.8, 0.9, 0.8], [-1.8, 0.9, 0.8]],
+        }],
+      },
+    },
+  },
+};
+
+const browserSpatialDemo: ViewerPayload = {
+  uri: "file:///demo/route.geojson",
+  path: "/demo/route.geojson",
+  name: "route.geojson",
+  scheme: "file",
+  kind: "spatial",
+  bytes: 4210,
+  probe: {
+    kind: "spatial",
+    summary: { format: "GeoJSON", features: 3, lines: 2, polygons: 1 },
+    warnings: [],
+    spatial: {
+      points: [[116.39, 39.91], [116.42, 39.9]],
+      lines: [[[116.35, 39.88], [116.37, 39.9], [116.4, 39.915], [116.44, 39.89]]],
+      polygons: [[[116.365, 39.875], [116.405, 39.875], [116.41, 39.895], [116.37, 39.9], [116.365, 39.875]]],
+    },
+  },
+};
+
 function browserPayload(): ViewerPayload {
   const demo = new URLSearchParams(window.location.search).get("demo");
+  if (demo === "annotation") return browserAnnotationDemo;
   if (demo === "3d") return browser3dDemo;
   if (demo === "numpy") return browserNumpyDemo;
+  if (demo === "pointcloud") return browserPointCloudDemo;
+  if (demo === "spatial") return browserSpatialDemo;
   return browserDemo;
 }
 
 function kindLabel(payload: ViewerPayload): string {
   const labels: Record<string, string> = {
     "3d": "3D",
+    annotation: "Annotation",
     archive: "Archive",
     audio: "Audio",
     database: "Database",
@@ -131,6 +232,10 @@ function kindLabel(payload: ViewerPayload): string {
     json: "JSON",
     metadata: "Metadata",
     numpy: "NumPy",
+    image: "Image",
+    pointcloud: "Point Cloud",
+    "scientific-image": "Scientific Image",
+    spatial: "Spatial",
     table: "Table",
     video: "Video",
   };
@@ -138,7 +243,7 @@ function kindLabel(payload: ViewerPayload): string {
 }
 
 function KindIcon({ kind }: { kind?: string }) {
-  if (kind === "3d") return <Box aria-hidden="true" size={17} />;
+  if (["3d", "pointcloud"].includes(kind || "")) return <Box aria-hidden="true" size={17} />;
   if (kind === "audio") return <Volume2 aria-hidden="true" size={17} />;
   if (["database", "hdf5", "numpy", "table"].includes(kind || "")) return <Database aria-hidden="true" size={17} />;
   if (kind === "json") return <Braces aria-hidden="true" size={17} />;
@@ -206,8 +311,30 @@ function RecordsView({ probe }: { probe?: ProbeResult }) {
   return <div className="empty-state">No sample data was returned.</div>;
 }
 
+export function annotationForPayload(payload: ViewerPayload) {
+  if (payload.kind === "annotation") return payload.probe?.annotation;
+  if (payload.kind === "image" || payload.kind === "video") return payload.companion?.probe.annotation;
+  return undefined;
+}
+
 function MainVisualization({ payload }: { payload: ViewerPayload }) {
-  const { kind, mediaUrl, name, probe } = payload;
+  const { kind, mediaUrl, name, previewName, probe } = payload;
+  const annotation = annotationForPayload(payload);
+
+  if (annotation) {
+    const frameRate = Number(probe?.summary?.frame_rate) || 30;
+    return (
+      <div className="data-stack">
+        <AnnotationPreview
+          annotation={annotation}
+          fps={frameRate}
+          imageUrl={kind === "video" ? undefined : payload.annotationMediaUrl || (kind === "image" ? mediaUrl : undefined)}
+          videoUrl={kind === "video" ? mediaUrl : undefined}
+        />
+        {kind === "annotation" && <RecordsView probe={probe} />}
+      </div>
+    );
+  }
 
   if (kind === "video" && mediaUrl) {
     const actions = payload.companion?.probe.records || [];
@@ -238,14 +365,28 @@ function MainVisualization({ payload }: { payload: ViewerPayload }) {
       </div>
     );
   }
+  if (kind === "image" && (probe?.image_preview || mediaUrl)) {
+    return (
+      <div className="image-stage">
+        <img alt={name} src={probe?.image_preview || mediaUrl} />
+      </div>
+    );
+  }
   if (kind === "3d" && mediaUrl) {
     return (
       <Suspense fallback={<div className="loading-state">Loading 3D renderer</div>}>
-        <ModelPreview name={name} url={mediaUrl} />
+        <ModelPreview name={previewName || name} url={mediaUrl} />
       </Suspense>
     );
   }
-  if (kind === "numpy" && probe?.array_preview?.length) {
+  if (kind === "pointcloud" && probe?.point_preview?.length) {
+    return (
+      <Suspense fallback={<div className="loading-state">Loading point-cloud renderer</div>}>
+        <ModelPreview name={name} points={probe.point_preview} boxes3d={payload.companion?.probe.annotation?.boxes_3d} />
+      </Suspense>
+    );
+  }
+  if (["numpy", "scientific-image"].includes(kind || "") && probe?.array_preview?.length) {
     return (
       <div className="data-stack">
         <ArrayHeatmap values={probe.array_preview} />
@@ -253,6 +394,7 @@ function MainVisualization({ payload }: { payload: ViewerPayload }) {
       </div>
     );
   }
+  if (kind === "spatial" && probe?.spatial) return <SpatialPreview spatial={probe.spatial} />;
   if (kind === "json" && probe?.kind === "json") return <JsonPreview value={probe.json} />;
   return <RecordsView probe={probe} />;
 }

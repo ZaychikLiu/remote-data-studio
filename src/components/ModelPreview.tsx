@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Focus, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "lucide-react";
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
-import { PCDLoader } from "three/examples/jsm/loaders/PCDLoader.js";
-import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
-import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { extensionOf } from "../lib/format";
 
 interface Props {
   name: string;
-  url: string;
+  url?: string;
+  points?: number[][];
+  boxes3d?: Array<{ label?: string; corners?: number[][] }>;
 }
 
 function disposeObject(object: THREE.Object3D) {
@@ -23,12 +20,71 @@ function disposeObject(object: THREE.Object3D) {
   });
 }
 
-async function loadModel(name: string, url: string): Promise<THREE.Object3D> {
+function pointCloud(points: number[][]): THREE.Points {
+  const positions = new Float32Array(points.length * 3);
+  const colors = new Float32Array(points.length * 3);
+  let maximumIntensity = 1;
+  for (const point of points) {
+    if (point.length === 4 && Number.isFinite(point[3])) maximumIntensity = Math.max(maximumIntensity, Math.abs(point[3]));
+  }
+  points.forEach((point, index) => {
+    positions.set(point.slice(0, 3), index * 3);
+    if (point.length >= 7) {
+      colors.set(point.slice(3, 6).map((channel) => Math.min(Math.max(channel / 255, 0), 1)), index * 3);
+    } else {
+      const intensity = point.length >= 4 ? Math.min(Math.max(point[3] / maximumIntensity, 0), 1) : 0.65;
+      const color = new THREE.Color().setHSL(0.56 - intensity * 0.5, 0.68, 0.42 + intensity * 0.24);
+      colors.set([color.r, color.g, color.b], index * 3);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.computeBoundingSphere();
+  const pointSize = Math.max((geometry.boundingSphere?.radius || 1) / 260, 0.004);
+  return new THREE.Points(geometry, new THREE.PointsMaterial({ size: pointSize, sizeAttenuation: true, vertexColors: true }));
+}
+
+function boxOverlays(boxes: Array<{ label?: string; corners?: number[][] }>): THREE.Group {
+  const group = new THREE.Group();
+  const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+  boxes.forEach((box, boxIndex) => {
+    if (!box.corners || box.corners.length < 8) return;
+    const positions = new Float32Array(edges.length * 2 * 3);
+    let offset = 0;
+    for (const [start, end] of edges) {
+      for (const pointIndex of [start, end]) {
+        const point = box.corners[pointIndex];
+        positions[offset++] = point[0];
+        positions[offset++] = point[1];
+        positions[offset++] = point[2];
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const color = new THREE.Color().setHSL((boxIndex * 0.19 + 0.02) % 1, 0.78, 0.54);
+    group.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color })));
+  });
+  return group;
+}
+
+async function loadModel(name: string, url?: string, points?: number[][], boxes3d: Array<{ label?: string; corners?: number[][] }> = []): Promise<THREE.Object3D> {
+  if (points?.length) {
+    const group = new THREE.Group();
+    group.add(pointCloud(points));
+    group.add(boxOverlays(boxes3d));
+    return group;
+  }
+  if (!url) throw new Error("没有可用的 3D 预览资源");
   const extension = extensionOf(name);
   if (extension === "glb" || extension === "gltf") {
-    return (await new GLTFLoader().loadAsync(url)).scene;
+    const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+    const loaded = await new GLTFLoader().loadAsync(url);
+    loaded.scene.animations = loaded.animations;
+    return loaded.scene;
   }
   if (extension === "obj") {
+    const { OBJLoader } = await import("three/examples/jsm/loaders/OBJLoader.js");
     const object = await new OBJLoader().loadAsync(url);
     object.traverse((child) => {
       const mesh = child as THREE.Mesh;
@@ -41,22 +97,58 @@ async function loadModel(name: string, url: string): Promise<THREE.Object3D> {
     });
     return object;
   }
-  if (extension === "pcd") return new PCDLoader().loadAsync(url);
+  if (extension === "pcd") {
+    const { PCDLoader } = await import("three/examples/jsm/loaders/PCDLoader.js");
+    return new PCDLoader().loadAsync(url);
+  }
   if (extension === "ply") {
+    const { PLYLoader } = await import("three/examples/jsm/loaders/PLYLoader.js");
     const geometry = await new PLYLoader().loadAsync(url);
-    geometry.computeVertexNormals();
     const hasColor = Boolean(geometry.getAttribute("color"));
+    if (!geometry.index) {
+      return new THREE.Points(geometry, new THREE.PointsMaterial({ color: hasColor ? 0xffffff : 0x74a7bb, vertexColors: hasColor, size: 0.018, sizeAttenuation: true }));
+    }
+    geometry.computeVertexNormals();
     return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: hasColor ? 0xffffff : 0x93a5b1, vertexColors: hasColor, roughness: 0.72, metalness: 0.05 }));
   }
   if (extension === "stl") {
+    const { STLLoader } = await import("three/examples/jsm/loaders/STLLoader.js");
     const geometry = await new STLLoader().loadAsync(url);
     geometry.computeVertexNormals();
     return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0x85a6b8, roughness: 0.68, metalness: 0.08 }));
   }
+  if (extension === "fbx") {
+    const { FBXLoader } = await import("three/examples/jsm/loaders/FBXLoader.js");
+    return new FBXLoader().loadAsync(url);
+  }
+  if (extension === "dae") {
+    const { ColladaLoader } = await import("three/examples/jsm/loaders/ColladaLoader.js");
+    const loaded = await new ColladaLoader().loadAsync(url);
+    if (!loaded) throw new Error("DAE 场景为空");
+    return loaded.scene;
+  }
+  if (extension === "3ds") {
+    const { TDSLoader } = await import("three/examples/jsm/loaders/TDSLoader.js");
+    return new TDSLoader().loadAsync(url);
+  }
+  if (extension === "usdz") {
+    const { USDZLoader } = await import("three/examples/jsm/loaders/USDZLoader.js");
+    return new USDZLoader().loadAsync(url);
+  }
+  if (extension === "bvh") {
+    const { BVHLoader } = await import("three/examples/jsm/loaders/BVHLoader.js");
+    const loaded = await new BVHLoader().loadAsync(url);
+    const root = loaded.skeleton.bones[0];
+    const group = new THREE.Group();
+    group.add(root);
+    group.add(new THREE.SkeletonHelper(root));
+    group.animations = [loaded.clip];
+    return group;
+  }
   throw new Error(`暂不支持 ${extension.toUpperCase()} 模型`);
 }
 
-export default function ModelPreview({ name, url }: Props) {
+export default function ModelPreview({ name, url, points, boxes3d }: Props) {
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -71,6 +163,8 @@ export default function ModelPreview({ name, url }: Props) {
     let disposed = false;
     let frameId = 0;
     let model: THREE.Object3D | null = null;
+    let mixer: THREE.AnimationMixer | null = null;
+    let previousFrame = 0;
 
     const theme = getComputedStyle(document.body);
     const themeColor = (name: string, fallback: string) => theme.getPropertyValue(name).trim() || fallback;
@@ -121,21 +215,28 @@ export default function ModelPreview({ name, url }: Props) {
     observer.observe(container);
     resize();
 
-    function render() {
+    function render(timestamp = 0) {
       if (disposed) return;
+      const delta = previousFrame ? Math.min((timestamp - previousFrame) / 1000, 0.1) : 0;
+      previousFrame = timestamp;
+      if (mixer) mixer.update(delta);
       controls.update();
       renderer.render(scene, camera);
       frameId = requestAnimationFrame(render);
     }
     render();
 
-    loadModel(name, url).then((loaded) => {
+    loadModel(name, url, points, boxes3d).then((loaded) => {
       if (disposed) {
         disposeObject(loaded);
         return;
       }
       model = loaded;
       scene.add(loaded);
+      if (loaded.animations.length) {
+        mixer = new THREE.AnimationMixer(loaded);
+        mixer.clipAction(loaded.animations[0]).play();
+      }
       loaded.traverse((child) => {
         const mesh = child as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -177,10 +278,11 @@ export default function ModelPreview({ name, url }: Props) {
       controlsRef.current = null;
       homeViewRef.current = null;
       if (model) disposeObject(model);
+      mixer?.stopAllAction();
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [name, url]);
+  }, [boxes3d, name, points, url]);
 
   function rotateView(radians: number) {
     const camera = cameraRef.current;

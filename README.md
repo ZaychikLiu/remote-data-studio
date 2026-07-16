@@ -25,18 +25,28 @@ and Claude CLI sessions.
 
 | Family | Extensions | Visualization |
 | --- | --- | --- |
+| Images | PNG, JPEG, WebP, TIFF, EXR, HDR, PFM | Image or bounded scientific heatmap |
+| Annotations | COCO, YOLO, VOC, LabelMe, CVAT, MOT, KITTI | Boxes, polygons, keypoints, tracks, class filters |
 | Tables | CSV, TSV, JSONL, NDJSON, Parquet, Arrow, Feather, XLSX | Numeric trend and sampled table |
-| Arrays | NPY, NPZ | Shape/dtype metadata and a bounded 2D heatmap |
-| Stores | HDF5, SQLite | Dataset or schema inventory |
-| Records | TFRecord | Safe record-offset and payload-size sample |
+| Arrays | NPY, NPZ, MAT, FLO | Shape/dtype metadata and a bounded 2D heatmap |
+| Stores | HDF5, Zarr, SQLite, LMDB | Dataset, chunk, key, or schema inventory |
+| Records | TFRecord, WebDataset, ROS BAG/DB3, MCAP | Safe record, shard, topic, and channel inventory |
 | Models | Safetensors | Tensor names, shapes, dtypes, and sizes |
 | Checkpoints | PT, PTH, CKPT, PKL, Pickle | Safe metadata only; never deserialized |
-| Archives | ZIP, TAR, TAR.GZ, TGZ | Member inventory and file sizes |
+| Archives | ZIP, TAR, TAR.GZ/ZST, TGZ, 7Z, RAR | Member inventory and file sizes |
 | Media | MP4, MOV, MKV, WebM, AVI, MP3, WAV, FLAC, M4A, OGG | Native player and media metadata |
-| 3D | GLB, GLTF, OBJ, PLY, STL, PCD | Lazy-loaded interactive Three.js viewer |
+| Point clouds | KITTI BIN, PCD, PLY, LAS/LAZ, XYZ, SPLAT | Interactive intensity/color preview and calibrated 3D boxes |
+| 3D scenes | GLB, GLTF, OBJ, PLY, STL, FBX, DAE, 3DS, USDZ | Lazy-loaded interactive Three.js viewer |
+| Blender/USD | BLEND, USD/USDA/USDC, Alembic | Safe background conversion to a cached GLB preview |
+| Motion | BVH, C3D, AMC/ASF | Animated skeleton or bounded marker/joint inventory |
+| Spatial | GeoJSON, GPX, KML, OSM | Offline point, route, and polygon preview |
 
 A video with a same-stem JSONL file also shows sampled MineRL-style action
 channels below the player.
+
+See [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md) for the complete extension and
+dataset-family index, including DROID/OXE, LeRobot, KITTI/SemanticKITTI,
+nuScenes, Waymo, AMASS/CMU Mocap, Objaverse, and 3D WM package mappings.
 
 ## Install
 
@@ -57,14 +67,24 @@ that SSH target.
 
 ## Python adapters
 
-CSV, JSON/JSONL, archives, SQLite, TFRecord, Safetensors, and opaque checkpoint
-metadata use Python's standard library. Other adapters become available when
-their packages are installed in the environment where VS Code is running the
-extension:
+CSV, JSON/JSONL, XML annotations, archives, SQLite, TFRecord, Safetensors,
+KITTI BIN/LABEL, BVH, PCAP, and opaque checkpoint metadata use Python's standard
+library. Common research adapters become available when their packages are
+installed in the environment where VS Code is running the extension:
 
 ```bash
-python3 -m pip install numpy pyarrow h5py openpyxl pillow
+python3 -m pip install numpy pyarrow h5py openpyxl pillow imageio scipy PyYAML ijson
 ```
+
+Specialized stores and sensors can additionally use:
+
+```bash
+python3 -m pip install laspy lmdb mcap zstandard py7zr rarfile ezc3d
+```
+
+Native `.blend`, unpacked USD, and Alembic previews require Blender. The
+extension runs Blender with factory settings and automatic script execution
+disabled, writes only to its preview cache, and never modifies the source.
 
 Set `remoteDataStudio.pythonPath` if that environment uses another Python
 executable. Missing optional packages produce a visible warning while keeping
