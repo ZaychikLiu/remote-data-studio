@@ -1,152 +1,100 @@
-# Remote Data Studio
+# Data Studio Visualizer for VS Code
 
-A local-first file browser and visualization workspace for macOS folders and
-Unix servers reachable over SSH. One UI can inspect media, structured data,
-archives, NumPy arrays, TFRecord shards, and common 3D formats without mounting
-or downloading an entire dataset.
+Open common research data files directly in VS Code. There is no separate data
+browser, dashboard, local web server, source configuration, or index to manage:
+use the normal Explorer and click a file.
 
-> The app runs on your Mac. Remote data is read on demand through your existing
-> OpenSSH configuration. An optional RCA adapter is included for managed
-> cluster environments.
+![CSV visualization opened as a VS Code editor](docs/screenshot.jpg)
 
-![Remote Data Studio showing a local CSV preview and loss chart](docs/screenshot.jpg)
+## How it works
 
-## Highlights
+- Local VS Code window: the extension inspects local files in place.
+- Remote SSH window: install the extension on the SSH host and it inspects
+  server files there, without first copying them to your Mac.
+- Supported data files open in the visualizer by default.
+- JSON keeps VS Code's text editor as its default. Right-click it and choose
+  **Data Studio: Visualize File** when a structured view is more useful.
+- The file icon in the visualizer returns to VS Code's default editor; the
+  refresh icon samples the current file again.
 
-- Multiple switchable `local`, `ssh`, and optional `rca` profiles
-- Root-confined, read-only directory browsing with sensitive-path blocking
-- Image, video, audio, table, archive, NumPy, TFRecord, and 3D previews
-- CSV, TSV, JSON, JSONL, and Parquet sampling with lightweight charts
-- GLB, GLTF, OBJ, PLY, STL, and PCD rendering through Three.js
-- Short FFmpeg previews for large remote media instead of full downloads
-- Evidence-aware top-level size indexes with Markdown and JSON artifacts
-- Responsive three-pane UI and ready-made VS Code tasks
+The extension is intentionally a workspace extension. VS Code remains
+responsible for Explorer, search, Git, Remote SSH, terminals, notebooks, Codex,
+and Claude CLI sessions.
 
-## Quick start
+## Built-in formats
 
-Requirements: Node.js 20+, Python 3, and macOS or Linux. SSH profiles require
-key-based or agent-based OpenSSH access. FFmpeg, NumPy, and PyArrow are optional
-and only needed for their corresponding preview features.
+| Family | Extensions | Visualization |
+| --- | --- | --- |
+| Tables | CSV, TSV, JSONL, NDJSON, Parquet, Arrow, Feather, XLSX | Numeric trend and sampled table |
+| Arrays | NPY, NPZ | Shape/dtype metadata and a bounded 2D heatmap |
+| Stores | HDF5, SQLite | Dataset or schema inventory |
+| Records | TFRecord | Safe record-offset and payload-size sample |
+| Models | Safetensors | Tensor names, shapes, dtypes, and sizes |
+| Checkpoints | PT, PTH, CKPT, PKL, Pickle | Safe metadata only; never deserialized |
+| Archives | ZIP, TAR, TAR.GZ, TGZ | Member inventory and file sizes |
+| Media | MP4, MOV, MKV, WebM, AVI, MP3, WAV, FLAC, M4A, OGG | Native player and media metadata |
+| 3D | GLB, GLTF, OBJ, PLY, STL, PCD | Lazy-loaded interactive Three.js viewer |
+
+A video with a same-stem JSONL file also shows sampled MineRL-style action
+channels below the player.
+
+## Install
+
+Requirements: VS Code 1.96+, Python 3, and macOS or Linux. Node.js 22+ is only
+needed to build the extension from source.
 
 ```bash
 git clone https://github.com/ZaychikLiu/remote-data-studio.git
 cd remote-data-studio
-npm install
-cp data-studio.config.example.json data-studio.config.json
-npm run dev
+npm ci
+npm run vscode:package
+code --install-extension artifacts/remote-data-studio.vsix --force
 ```
 
-Open <http://127.0.0.1:4399>.
+After installing, open any folder and click a supported file. For Remote SSH,
+connect to the host first and use the Extensions view to install the VSIX in
+that SSH target.
 
-Without a config file, the app starts with one local profile rooted at the
-project directory. A one-off profile can also be supplied with environment
-variables:
+## Python adapters
+
+CSV, JSON/JSONL, archives, SQLite, TFRecord, Safetensors, and opaque checkpoint
+metadata use Python's standard library. Other adapters become available when
+their packages are installed in the environment where VS Code is running the
+extension:
 
 ```bash
-DATA_STUDIO_TYPE=local DATA_STUDIO_ROOT="$HOME/Downloads" npm run dev
-
-DATA_STUDIO_TYPE=ssh \
-DATA_STUDIO_SSH_HOST=gpu-server \
-DATA_STUDIO_ROOT=/data \
-npm run dev
+python3 -m pip install numpy pyarrow h5py openpyxl pillow
 ```
 
-## Configuration
+Set `remoteDataStudio.pythonPath` if that environment uses another Python
+executable. Missing optional packages produce a visible warning while keeping
+basic file metadata available.
 
-`data-studio.config.json` is intentionally ignored by Git. Each browser request
-references a profile id; hosts, roots, and command options stay on the local
-backend.
+## Commands
 
-```json
-{
-  "appName": "Remote Data Studio",
-  "defaultProfile": "lab-server",
-  "profiles": [
-    {
-      "id": "lab-server",
-      "label": "Lab server",
-      "type": "ssh",
-      "host": "lab-gpu",
-      "root": "/data",
-      "indexGroups": [
-        { "id": "datasets", "label": "Datasets", "path": "datasets" },
-        { "id": "outputs", "label": "Outputs", "path": "outputs" }
-      ]
-    }
-  ]
-}
-```
+- `Data Studio: Visualize File`
+- `Data Studio: Probe File in Terminal`
 
-`host` can be any alias from `~/.ssh/config`. The default SSH options use
-`BatchMode=yes`, so a missing key fails quickly instead of hanging the UI.
-
-Useful optional fields:
-
-| Field | Applies to | Purpose |
-| --- | --- | --- |
-| `python` | all | Python executable, default `python3` |
-| `ffmpeg` | all | FFmpeg executable or absolute remote path |
-| `sshArgs` | SSH | Additional OpenSSH arguments |
-| `remoteCacheRoot` | SSH/RCA | Location for derived large-media previews |
-| `sensitiveSegments` | all | Extra paths to block below the configured root |
-| `indexGroups` | all | Directories whose immediate children become indexed assets |
-
-## Preview support
-
-| Data shape | Behavior |
-| --- | --- |
-| Images, video, audio | Small originals are cached on demand; large media gets a short FFmpeg derivative |
-| CSV, TSV, JSON, JSONL, Parquet | Columns, sample rows, nested values, and the first numeric series chart |
-| MineRL-style MP4 + JSONL | Same-stem discovery and action-channel timeline |
-| GLB, GLTF, OBJ, PLY, STL, PCD | Lazy-loaded interactive Three.js scene |
-| ZIP, TAR, split archives | Read-only member or segment inspection |
-| NPY, NPZ | Shape, dtype, and sampled statistics when NumPy is available |
-| TFRecord | Shard metadata; schema-specific decoding needs an adapter |
-
-## Indexing
-
-Use the refresh button in the UI or run:
-
-```bash
-npm run refresh:index -- lab-server
-```
-
-Generated indexes live in `.cache/indexes/<profile>.json` and `.md`. A timed-out
-size scan remains visibly marked as stale or unknown; directory presence is not
-treated as proof that a dataset is complete.
-
-## VS Code
-
-Run `Tasks: Run Task` and choose:
-
-- `Remote Data Studio: Start`
-- `Remote Data Studio: Refresh Index`
-- `Remote Data Studio: Verify`
-
-The workspace also recommends Data Wrangler and dedicated mesh/point-cloud
-viewers for deeper format-specific work.
-
-## Security model
-
-The HTTP server binds to `127.0.0.1` by default. Paths cannot leave the profile
-root, sensitive credential directories are blocked, and symlinks are not opened
-as regular files. See [SECURITY.md](SECURITY.md) before changing the bind host or
-deploying behind a proxy.
+The second command prints the same bounded, read-only probe result in VS Code's
+integrated terminal. It is useful when developing a new format adapter.
 
 ## Development
 
 ```bash
-npm test
-npm run check
-npm run build
+npm run verify
+npm run vscode:package
 ```
 
-The project is licensed under the [MIT License](LICENSE).
+Open `remote-data-studio.code-workspace` and press `F5` to launch an Extension
+Development Host. The CI workflow verifies macOS and Linux and publishes a VSIX
+as a workflow artifact.
+
+See [SECURITY.md](SECURITY.md) for the read-only and untrusted-file model. This
+project is licensed under the [MIT License](LICENSE).
 
 ## 中文说明
 
-Remote Data Studio 是一个运行在 Mac 本地的通用数据浏览与可视化窗口。
-通过配置文件可以同时连接本机目录、标准 SSH 服务器和可选 RCA 集群节点，
-在不挂载远端磁盘、不下载整批数据的情况下预览常见媒体、表格、归档、NumPy、
-TFRecord 与 3D 文件。复制示例配置后，将 `host`、`root` 和 `indexGroups`
-改成自己的环境即可使用。
+这个插件现在没有集成式 UI。直接用 VS Code 自带的文件树浏览本机或 Remote
+SSH 服务器，点击 CSV、Parquet、NumPy、HDF5、SQLite、TFRecord、媒体或 3D
+文件就会在主编辑区可视化。插件只负责只读抽样和渲染；终端、Codex、Claude、
+Jupyter、搜索与 Git 都继续由 VS Code 负责。

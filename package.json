@@ -1,8 +1,130 @@
 {
   "name": "remote-data-studio",
-  "version": "0.2.0",
+  "displayName": "Data Studio Visualizer",
+  "publisher": "zaychikliu",
+  "version": "0.4.0",
   "type": "module",
-  "description": "Local-first browser and visualization workspace for Mac folders and remote SSH servers.",
+  "description": "Open common local and Remote SSH data files as native VS Code visualizations.",
+  "main": "./vscode/extension.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onCustomEditor:remoteDataStudio.visualizer",
+    "onCommand:remoteDataStudio.openVisualizer",
+    "onCommand:remoteDataStudio.probeActiveFile"
+  ],
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "remoteDataStudio.visualizer",
+        "displayName": "Data Studio Visualizer",
+        "priority": "default",
+        "selector": [
+          { "filenamePattern": "*.csv" },
+          { "filenamePattern": "*.tsv" },
+          { "filenamePattern": "*.jsonl" },
+          { "filenamePattern": "*.ndjson" },
+          { "filenamePattern": "*.parquet" },
+          { "filenamePattern": "*.pq" },
+          { "filenamePattern": "*.arrow" },
+          { "filenamePattern": "*.feather" },
+          { "filenamePattern": "*.xlsx" },
+          { "filenamePattern": "*.xlsm" },
+          { "filenamePattern": "*.npy" },
+          { "filenamePattern": "*.npz" },
+          { "filenamePattern": "*.h5" },
+          { "filenamePattern": "*.hdf5" },
+          { "filenamePattern": "*.sqlite" },
+          { "filenamePattern": "*.sqlite3" },
+          { "filenamePattern": "*.db" },
+          { "filenamePattern": "*.tfrecord" },
+          { "filenamePattern": "*.tfrecords" },
+          { "filenamePattern": "*.record" },
+          { "filenamePattern": "*.safetensors" },
+          { "filenamePattern": "*.pt" },
+          { "filenamePattern": "*.pth" },
+          { "filenamePattern": "*.ckpt" },
+          { "filenamePattern": "*.pkl" },
+          { "filenamePattern": "*.pickle" },
+          { "filenamePattern": "*.zip" },
+          { "filenamePattern": "*.tar" },
+          { "filenamePattern": "*.tar.gz" },
+          { "filenamePattern": "*.tgz" },
+          { "filenamePattern": "*.mp4" },
+          { "filenamePattern": "*.mov" },
+          { "filenamePattern": "*.mkv" },
+          { "filenamePattern": "*.webm" },
+          { "filenamePattern": "*.avi" },
+          { "filenamePattern": "*.mp3" },
+          { "filenamePattern": "*.wav" },
+          { "filenamePattern": "*.flac" },
+          { "filenamePattern": "*.m4a" },
+          { "filenamePattern": "*.ogg" },
+          { "filenamePattern": "*.glb" },
+          { "filenamePattern": "*.gltf" },
+          { "filenamePattern": "*.obj" },
+          { "filenamePattern": "*.ply" },
+          { "filenamePattern": "*.stl" },
+          { "filenamePattern": "*.pcd" }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "remoteDataStudio.openVisualizer",
+        "title": "Data Studio: Visualize File",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "remoteDataStudio.probeActiveFile",
+        "title": "Data Studio: Probe File in Terminal",
+        "icon": "$(inspect)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "remoteDataStudio.openVisualizer",
+          "when": "explorerResourceIsFolder == false",
+          "group": "navigation@8"
+        },
+        {
+          "command": "remoteDataStudio.probeActiveFile",
+          "when": "explorerResourceIsFolder == false",
+          "group": "navigation@9"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "remoteDataStudio.openVisualizer",
+          "when": "resourceScheme == file || resourceScheme == vscode-remote",
+          "group": "navigation@8"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Data Studio Visualizer",
+      "properties": {
+        "remoteDataStudio.pythonPath": {
+          "type": "string",
+          "default": "python3",
+          "description": "Python executable used to inspect the selected file in the current local or Remote SSH workspace."
+        },
+        "remoteDataStudio.probeTimeoutSeconds": {
+          "type": "number",
+          "default": 45,
+          "minimum": 5,
+          "maximum": 300,
+          "description": "Maximum time allowed for read-only metadata and sample inspection."
+        }
+      }
+    }
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -10,17 +132,27 @@
   },
   "homepage": "https://github.com/ZaychikLiu/remote-data-studio#readme",
   "bugs": "https://github.com/ZaychikLiu/remote-data-studio/issues",
-  "keywords": ["data-visualization", "ssh", "dataset-browser", "parquet", "threejs", "macos"],
+  "keywords": [
+    "data-visualization",
+    "custom-editor",
+    "remote-ssh",
+    "parquet",
+    "numpy",
+    "threejs"
+  ],
   "engines": {
-    "node": ">=20"
+    "vscode": "^1.96.0"
   },
   "scripts": {
-    "dev": "node server/index.mjs --dev",
+    "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
-    "start": "node server/index.mjs",
-    "refresh:index": "node scripts/refresh-index.mjs",
     "test": "vitest run",
-    "check": "tsc -b"
+    "check": "tsc -b",
+    "probe:smoke": "python3 scripts/data_probe.py examples/sample-data/metrics.csv --compact",
+    "test:probe": "python3 -m unittest scripts/test_data_probe.py",
+    "verify": "npm test && npm run test:probe && npm run check && npm run vscode:check && npm run probe:smoke && npm run build",
+    "vscode:check": "node --check vscode/extension.cjs",
+    "vscode:package": "npm run build && vsce package --out artifacts/remote-data-studio.vsix"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
@@ -35,7 +167,9 @@
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@types/three": "^0.184.1",
+    "@types/vscode": "1.96.0",
     "@vitejs/plugin-react": "^4.6.0",
+    "@vscode/vsce": "^3.9.2",
     "jsdom": "^29.0.1",
     "typescript": "~5.7.3",
     "vite": "^6.1.0",

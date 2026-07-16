@@ -2,31 +2,29 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Remote Data Studio: Start",
+      "label": "Data Studio: Build",
       "type": "npm",
-      "script": "dev",
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "remote-data-studio",
-        "pattern": { "regexp": "^(.*)$", "message": 1 },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "Remote Data Studio",
-          "endsPattern": "ready at http://127\\.0\\.0\\.1:4399"
-        }
-      },
+      "script": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Data Studio: Probe Current File",
+      "type": "process",
+      "command": "python3",
+      "args": ["${workspaceFolder}/scripts/data_probe.py", "${file}"],
+      "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },
     {
-      "label": "Remote Data Studio: Refresh Index",
+      "label": "Data Studio: Package VSIX",
       "type": "npm",
-      "script": "refresh:index",
+      "script": "vscode:package",
       "problemMatcher": []
     },
     {
-      "label": "Remote Data Studio: Verify",
+      "label": "Data Studio: Verify",
       "type": "npm",
-      "script": "build",
+      "script": "verify",
       "problemMatcher": ["$tsc"]
     }
   ]

@@ -5,7 +5,13 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: "es2021",
-    sourcemap: true,
+    sourcemap: false,
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      input: {
+        viewer: "viewer.html",
+      },
+    },
   },
   test: {
     environment: "jsdom",

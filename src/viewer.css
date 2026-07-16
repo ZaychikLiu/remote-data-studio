@@ -1,0 +1,544 @@
+:root {
+  color: var(--vscode-editor-foreground, #1f2933);
+  background: var(--vscode-editor-background, #ffffff);
+  font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+  font-synthesis: none;
+  letter-spacing: 0;
+  --surface: var(--vscode-editor-background, #ffffff);
+  --surface-raised: var(--vscode-sideBar-background, #f5f7f8);
+  --surface-hover: var(--vscode-list-hoverBackground, #eef2f5);
+  --ink: var(--vscode-editor-foreground, #1f2933);
+  --muted: var(--vscode-descriptionForeground, #66737f);
+  --line: var(--vscode-panel-border, #d4dce1);
+  --accent: var(--vscode-textLink-foreground, #0879c9);
+  --focus: var(--vscode-focusBorder, #0879d8);
+  --warning-bg: var(--vscode-inputValidation-warningBackground, #fff4d6);
+  --warning-border: var(--vscode-inputValidation-warningBorder, #bb7d00);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 280px;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  color: var(--ink);
+  background: var(--surface);
+}
+
+button,
+audio,
+video {
+  font: inherit;
+  letter-spacing: 0;
+}
+
+button:focus-visible,
+audio:focus-visible,
+video:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.loading-state,
+.error-state,
+.empty-state {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.loading-state {
+  height: 100dvh;
+}
+
+.loading-spinner {
+  animation: spin 0.85s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner { animation: none; }
+}
+
+.viewer-shell {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.viewer-header {
+  grid-row: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.file-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.kind-icon {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.file-identity > div {
+  min-width: 0;
+}
+
+.file-identity h1 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-identity p {
+  overflow: hidden;
+  margin: 1px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer-actions,
+.model-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+}
+
+.viewer-actions button,
+.model-toolbar button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.viewer-actions button:hover,
+.model-toolbar button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.model-toolbar button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.summary-strip {
+  grid-row: 2;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.summary-strip > div {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 5px;
+  padding: 7px 13px 7px 0;
+  margin-right: 13px;
+  border-right: 1px solid var(--line);
+}
+
+.summary-strip > div:last-child {
+  margin-right: 0;
+  border-right: 0;
+}
+
+.summary-strip dt {
+  color: var(--muted);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.summary-strip dd {
+  max-width: 260px;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warning-band {
+  grid-row: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--warning-border);
+  color: var(--ink);
+  background: var(--warning-bg);
+  font-size: 11px;
+}
+
+.warning-band svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.warning-band p {
+  margin: 0 0 3px;
+}
+
+.warning-band p:last-child {
+  margin-bottom: 0;
+}
+
+.visualization-stage {
+  grid-row: 4;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.visualization-video,
+.visualization-audio,
+.visualization-3d {
+  overflow: hidden;
+}
+
+.visualization-3d {
+  display: grid;
+  grid-template-rows: minmax(260px, 1fr);
+}
+
+.data-stack,
+.table-preview,
+.media-layout {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.media-layout {
+  grid-template-rows: minmax(220px, 1fr) auto;
+  height: 100%;
+  background: #101418;
+}
+
+.media-player {
+  width: 100%;
+}
+
+.video-player {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  object-fit: contain;
+  background: #101418;
+}
+
+.companion-panel {
+  max-height: min(38vh, 310px);
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.companion-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 12px 0;
+  padding: 3px 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.audio-stage {
+  display: grid;
+  height: 100%;
+  min-height: 220px;
+  place-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 32px;
+  color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.audio-stage audio {
+  width: min(680px, 80vw);
+}
+
+.table-preview {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.mini-line-chart,
+.array-heatmap {
+  margin: 0;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.mini-line-chart figcaption,
+.array-heatmap figcaption,
+.preview-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.mini-line-chart figcaption strong,
+.array-heatmap figcaption strong,
+.preview-section-heading strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-line-chart svg {
+  display: block;
+  width: 100%;
+  height: clamp(90px, 19vh, 150px);
+}
+
+.chart-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.sample-table-wrap {
+  min-width: 0;
+  overflow: auto;
+}
+
+.sample-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sample-table th,
+.sample-table td {
+  max-width: 320px;
+  padding: 6px 9px;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.sample-table th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  color: var(--ink);
+  background: var(--surface-raised);
+  font-weight: 600;
+}
+
+.sample-table th:first-child,
+.sample-table td:first-child {
+  position: sticky;
+  left: 0;
+  width: 42px;
+  color: var(--muted);
+  background: var(--surface-raised);
+}
+
+.sample-table tbody tr:hover td {
+  background: var(--surface-hover);
+}
+
+.heatmap-grid {
+  display: grid;
+  width: min(100%, 920px);
+  gap: 1px;
+  padding: 1px;
+  background: var(--line);
+}
+
+.heatmap-grid i {
+  min-width: 5px;
+  aspect-ratio: 1;
+}
+
+.structured-preview {
+  min-width: max-content;
+  min-height: 100%;
+  margin: 0;
+  padding: 14px 16px 48px;
+  color: var(--vscode-editor-foreground, var(--ink));
+  background: var(--vscode-editor-background, var(--surface));
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: var(--vscode-editor-font-size, 12px);
+  line-height: 1.55;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.model-preview {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+}
+
+.model-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.model-canvas-host canvas {
+  display: block;
+}
+
+.model-toolbar {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.model-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  text-align: center;
+}
+
+.action-timeline {
+  padding: 8px 12px 12px;
+}
+
+.timeline-grid {
+  display: grid;
+  gap: 4px;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: minmax(72px, 130px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-row > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--vscode-editor-font-family, ui-monospace, monospace);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-cells {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(2px, 1fr);
+  height: 10px;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.timeline-cells i {
+  min-width: 2px;
+  height: 10px;
+}
+
+.error-state {
+  grid-row: 2 / -1;
+  color: var(--vscode-errorForeground, #b42318);
+}
+
+@media (max-width: 540px) {
+  .viewer-header { gap: 8px; }
+  .summary-strip { padding-inline: 9px; }
+  .summary-strip > div { grid-template-columns: 1fr; gap: 1px; }
+  .timeline-row { grid-template-columns: 74px minmax(0, 1fr); }
+  .mini-line-chart,
+  .array-heatmap { padding: 9px; }
+}

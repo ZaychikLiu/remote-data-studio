@@ -28,7 +28,19 @@ async function loadModel(name: string, url: string): Promise<THREE.Object3D> {
   if (extension === "glb" || extension === "gltf") {
     return (await new GLTFLoader().loadAsync(url)).scene;
   }
-  if (extension === "obj") return new OBJLoader().loadAsync(url);
+  if (extension === "obj") {
+    const object = await new OBJLoader().loadAsync(url);
+    object.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+      for (const material of materials) material.dispose();
+      mesh.material = new THREE.MeshStandardMaterial({ color: 0x6f98aa, roughness: 0.7, metalness: 0.04 });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+    });
+    return object;
+  }
   if (extension === "pcd") return new PCDLoader().loadAsync(url);
   if (extension === "ply") {
     const geometry = await new PLYLoader().loadAsync(url);
@@ -60,8 +72,10 @@ export default function ModelPreview({ name, url }: Props) {
     let frameId = 0;
     let model: THREE.Object3D | null = null;
 
+    const theme = getComputedStyle(document.body);
+    const themeColor = (name: string, fallback: string) => theme.getPropertyValue(name).trim() || fallback;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf5f7f8);
+    scene.background = new THREE.Color(themeColor("--vscode-editor-background", "#f5f7f8"));
     const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 5000);
     camera.position.set(2.4, 1.8, 2.4);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
@@ -75,7 +89,12 @@ export default function ModelPreview({ name, url }: Props) {
     controlsRef.current = controls;
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    const grid = new THREE.GridHelper(10, 20, 0x9aa7af, 0xd6dde1);
+    const grid = new THREE.GridHelper(
+      10,
+      20,
+      new THREE.Color(themeColor("--vscode-descriptionForeground", "#9aa7af")),
+      new THREE.Color(themeColor("--vscode-panel-border", "#d6dde1")),
+    );
     scene.add(grid);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x74808a, 2.1));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.8);
@@ -85,7 +104,16 @@ export default function ModelPreview({ name, url }: Props) {
     function resize() {
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
-      camera.aspect = width / height;
+      const nextAspect = width / height;
+      const previousScale = camera.aspect < 1 ? 1 / camera.aspect : 1;
+      const nextScale = nextAspect < 1 ? 1 / nextAspect : 1;
+      const home = homeViewRef.current;
+      if (home && Math.abs(previousScale - nextScale) > 0.001) {
+        const scale = nextScale / previousScale;
+        camera.position.copy(controls.target).add(camera.position.clone().sub(controls.target).multiplyScalar(scale));
+        home.position.copy(home.target).add(home.position.clone().sub(home.target).multiplyScalar(scale));
+      }
+      camera.aspect = nextAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     }
@@ -108,6 +136,12 @@ export default function ModelPreview({ name, url }: Props) {
       }
       model = loaded;
       scene.add(loaded);
+      loaded.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      });
       const box = new THREE.Box3().setFromObject(loaded);
       if (box.isEmpty()) {
         setStatus("模型没有可见几何体");
@@ -117,9 +151,10 @@ export default function ModelPreview({ name, url }: Props) {
       const size = box.getSize(new THREE.Vector3());
       loaded.position.sub(center);
       const radius = Math.max(size.x, size.y, size.z, 0.01);
+      const framingScale = camera.aspect < 1 ? 1 / camera.aspect : 1;
       camera.near = Math.max(radius / 1000, 0.001);
       camera.far = radius * 100;
-      camera.position.set(radius * 1.6, radius * 1.15, radius * 1.6);
+      camera.position.set(radius * 1.6 * framingScale, radius * 1.15 * framingScale, radius * 1.6 * framingScale);
       camera.updateProjectionMatrix();
       controls.target.set(0, 0, 0);
       controls.update();

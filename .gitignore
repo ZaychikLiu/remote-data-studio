@@ -1,11 +1,10 @@
 node_modules/
+__pycache__/
 dist/
 .cache/
 artifacts/
+data/
 data-studio.config.json
-data/server-index.json
-data/index-hints.json
-data/server-index.json.tmp
 *.tsbuildinfo
 vite.config.js
 vite.config.d.ts
